@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Sign up Fantasy League{% endblock %}
+{% block navbar %}{% endblock %}
+{% block content %}
+<main class="flex-1 flex items-center justify-center px-4 py-10">
+  <div class="w-full max-w-md p-6 sm:p-8">
+    <a href="/" class="text-white">
+      <img src="{{ url_for('static', filename='images/logo-red.png') }}" class="w-[50px] md:w-[80px]">
+    </a>
+    <h1 class="text-3xl font-bold text-[#000000] mt-8">Create your account</h1>
+    <p class="text-sm text-slate-500 mt-1">Free to play. Build your squad in minutes.</p>
+
+    <form method="post" class="mt-6 space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="block text-sm font-bold text-slate-700">Username
+        <span class="mt-1 block text-xs font-normal text-slate-400">3 to 20 letters, numbers or underscores</span>
+        <input name="username" value="{{ form.username }}"placeholder="john_doe" required minlength="3" maxlength="20" autocomplete="username" autofocus
+          class="mt-1 w-full border border-slate-300 px-3 py-2.5 font-medium text-slate-900 outline-none focus:border-[#000] focus:ring-1 focus:ring-[#000]/50">
+        
+      </label>
+      <label class="block text-sm font-bold text-slate-700">Email
+        <input type="email" name="email" value="{{ form.email }}" placeholder="johndoe@gmail.com" required autocomplete="email"
+          class="mt-1 w-full border border-slate-300 px-3 py-2.5 font-medium text-slate-900 outline-none focus:border-[#000] focus:ring-1 focus:ring-[#000]/50">
+      </label>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="block text-sm font-bold text-slate-700">Password (At least 8 characters.)
+          <input type="password" name="password" required minlength="8" autocomplete="new-password"
+            class="mt-1 w-full border border-slate-300 px-3 py-2.5 font-medium text-slate-900 outline-none focus:border-[#b91c1c] focus:border-[#000] focus:ring-1 focus:ring-[#000]/50">
+        </label>
+        <label class="block text-sm font-bold text-slate-700">Confirm
+          <input type="password" name="confirm" required minlength="8" autocomplete="new-password"
+            class="mt-1 w-full border border-slate-300 px-3 py-2.5 font-medium text-slate-900 outline-none focus:border-[#000] focus:ring-1 focus:ring-[#000]/50">
+        </label>
+      </div>
+      <button class="w-full bg-[#b91c1c] py-3 font-bold text-white transition hover:bg-[#991b1b]">Sign up</button>
+    </form>
+
+    <p class="mt-6 text-center text-sm text-slate-500">Already registered?
+      <a href="{{ url_for('auth.login') }}" class="font-bold text-[#b91c1c] hover:underline">Log in</a>
+    </p>
+  </div>
+</main>
+{% endblock %}

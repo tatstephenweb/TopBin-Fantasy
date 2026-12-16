@@ -1,0 +1,989 @@
+{% extends "base.html" %}
+{% block title %}My squad · Fantasy League{% endblock %}
+{% block body_class %}min-h-screen lg:h-screen lg:overflow-hidden flex flex-col select-none{% endblock %}
+{% block nav_actions %}
+<button
+          id="autoFillBtn"
+          type="button"
+          title="Auto-fill remaining squad slots within €100m budget"
+          class="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-full border border-white/20 transition"
+          style="display:none"
+          >
+          <svg class="w-3.5 h-3.5 text-[#fecaca]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <span>Auto-fill</span>
+        </button>
+{% endblock %}
+{% block mobile_actions %}
+<button id="autoFillBtnMobile" style="display:none" type="button" class="bg-white/15 text-white font-bold px-3.5 py-1 rounded-full text-xs">Auto-fill Squad</button>
+{% endblock %}
+{% block content %}
+<!-- MAIN WORKSPACE: LEFT PITCH + RIGHT PLAYER TABLE SIDEBAR -->
+  <main class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden bg-white">
+
+    <!-- LEFT SECTION: SQUAD STATUS HEADER + GREEN PITCH -->
+    <section class="w-full lg:w-[54%] xl:w-[53%] bg-white flex flex-col justify-between items-center pt-4 sm:pt-5 lg:pt-6 px-3 sm:px-6 relative shrink-0 lg:shrink overflow-y-auto overflow-x-auto ucl-scrollbar">
+      <!-- Relocated Squad Counters & Continue CTA (Formerly Bottom Footer) -->
+      <div class="w-full max-w-[680px] bg-white border border-slate-200/90 rounded-2xl px-4 sm:px-6 py-3 mb-3 sm:mb-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <!-- Left Squad Counters -->
+        <div class="flex items-center gap-6 sm:gap-9">
+          <div>
+            <span class="block text-[11px] sm:text-xs text-slate-500 font-semibold">Players</span>
+            <span id="squadCountDisplay" class="block text-lg sm:text-[22px] font-black text-[#7f1d1d] leading-tight">0/15</span>
+          </div>
+
+          <div>
+            <div class="flex items-center gap-1 text-[11px] sm:text-xs text-slate-500 font-semibold">
+              <span>Bank</span>
+            </div>
+            <span id="budgetRemainingDisplay" class="block text-lg sm:text-[22px] font-black text-[#7f1d1d] leading-tight">€100m</span>
+          </div>
+
+          <!--<div>
+            <button
+              id="autoFillBtn"
+              type="button"
+              title="Auto-fill remaining squad slots within €100m budget"
+              class="sm:inline-flex items-center gap-1.5 text-xs font-bold bg-[#b91c1c] hover:bg-white/25 text-white px-3 py-1.5 rounded-full border border-white/20 transition"
+            >
+              <svg class="w-3.5 h-3.5 text-[#fecaca]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <span>Auto-fill</span>
+            </button>
+          </div>-->
+        </div>
+
+        <!-- Right Reset & Continue CTA -->
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <button
+            id="resetSquadBtn"
+            type="button"
+            class="hidden text-xs sm:text-sm font-bold text-[#991b1b] hover:text-[#7f1d1d] hover:bg-red-50 px-3 py-2 rounded-lg transition"
+          >
+            Reset
+          </button>
+          <button
+            id="continueBtn"
+            type="button"
+            class="bg-slate-200 text-slate-500 font-bold text-sm sm:text-[15px] px-6 sm:px-8 py-2.5 rounded-full transition-all cursor-not-allowed"
+          >
+            Continue
+          </button>
+        </div>
+      </div>
+
+      <!-- Pitch Wrapper (Trapezoid Field directly below squad controls) -->
+      <div class="w-full max-w-[680px] flex-1 flex flex-col justify-end items-center">
+        <!-- Perspective Green Football Pitch with Mowed Stripes -->
+        <div class="w-full pitch-surface pt-3 pb-4 sm:pt-4 sm:pb-6 px-3 sm:px-8 flex flex-col justify-between min-h-[430px] sm:min-h-[490px] lg:min-h-[520px] shadow-xl">
+          <!-- SVG Crisp White Pitch Markings -->
+          <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 600 460" preserveAspectRatio="none">
+            <!-- Outer Pitch Touchlines & Goal Lines -->
+            <polygon points="66,8 534,8 592,456 8,456" fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="1.8" />
+            <!-- Top Penalty Area -->
+            <polygon points="185,8 415,8 426,64 174,64" fill="none" stroke="rgba(255,255,255,0.48)" stroke-width="1.6" />
+            <!-- Top Goal Box -->
+            <polygon points="244,8 356,8 360,26 240,26" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.4" />
+            <!-- Top Penalty Arc -->
+            <path d="M 255 64 Q 300 84 345 64" fill="none" stroke="rgba(255,255,255,0.48)" stroke-width="1.6" />
+            <!-- Halfway Line -->
+            <line x1="39" y1="215" x2="561" y2="215" stroke="rgba(255,255,255,0.48)" stroke-width="1.6" />
+            <!-- Center Circle -->
+            <ellipse cx="300" cy="215" rx="74" ry="42" fill="none" stroke="rgba(255,255,255,0.48)" stroke-width="1.6" />
+            <!-- Bottom Penalty Arc -->
+            <path d="M 232 372 Q 300 340 368 372" fill="none" stroke="rgba(255,255,255,0.48)" stroke-width="1.6" />
+            <!-- Bottom Penalty Area -->
+            <polygon points="145,372 455,372 472,456 128,456" fill="none" stroke="rgba(255,255,255,0.48)" stroke-width="1.6" />
+            <!-- Bottom Goal Box -->
+            <polygon points="222,424 378,424 384,456 216,456" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.4" />
+          </svg>
+
+          <!-- PITCH FORMATION ROWS (Rendered dynamically via JS for interactive selection) -->
+          <div id="pitchFormation" class="relative z-10 flex flex-col justify-between h-full gap-2.5 sm:gap-4 my-auto">
+            <!-- Populated by JavaScript: 3 FWD, 5 MID, 5 DEF, 2 GK -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT SECTION: PLAYER MARKET SIDEBAR -->
+    <aside class="w-full lg:w-[46%] xl:w-[47%] bg-[#FFF] border-t lg:border-t-0 lg:border-l border-white/10 flex flex-col min-h-[480px] lg:min-h-0 lg:h-full">
+
+      <!-- Top Filter Controls Bar (White Select Cards & Search Button) -->
+      <div class="bg-[#FFF] p-3 sm:p-4 border-b border-white/10 shrink-0">
+        <div class="grid grid-cols-12 gap-2 sm:gap-2.5 items-stretch">
+
+          <!-- Position Dropdown Card -->
+          <div class="col-span-4 relative">
+            <label for="filterPosition" class="block bg-white hover:bg-slate-50 transition rounded-2xl px-3 py-2 cursor-pointer border border-slate-200 shadow-xs">
+              <span class="block text-[11px] sm:text-xs text-gray-600 leading-tight">Position</span>
+              <div class="flex items-center justify-between mt-0.5">
+                <select id="filterPosition" class="w-full bg-transparent text-slate-900 font-extrabold text-xs sm:text-[14px] appearance-none focus:outline-none cursor-pointer pr-4">
+                  <option value="All" class="bg-white text-slate-900">All</option>
+                  <option value="FWD" class="bg-white text-slate-900">FWD</option>
+                  <option value="MID" class="bg-white text-slate-900">MID</option>
+                  <option value="DEF" class="bg-white text-slate-900">DEF</option>
+                  <option value="GK" class="bg-white text-slate-900">GK</option>
+                </select>
+                <svg class="w-3 h-3 text-gray-600 pointer-events-none shrink-0 -ml-3" viewBox="0 0 12 12" fill="currentColor">
+                  <path d="M2.5 4.5L6 8l3.5-3.5H2.5z"/>
+                </svg>
+              </div>
+            </label>
+          </div>
+
+          <!-- Team Dropdown Card -->
+          <div class="col-span-4 relative">
+            <label for="filterTeam" class="block bg-white hover:bg-slate-50 transition rounded-2xl px-3 py-2 cursor-pointer border border-slate-200 shadow-xs">
+              <span class="block text-[11px] sm:text-xs text-gray-600 leading-tight">Team</span>
+              <div class="flex items-center justify-between mt-0.5">
+                <select id="filterTeam" class="w-full bg-transparent text-slate-900 font-extrabold text-xs sm:text-[14px] appearance-none focus:outline-none cursor-pointer pr-4">
+                  <option value="All" class="bg-white text-slate-900">All</option>
+                  <option value="ARS" class="bg-white text-slate-900">ARS</option>
+                  <option value="ATM" class="bg-white text-slate-900">ATM</option>
+                  <option value="BAR" class="bg-white text-slate-900">BAR</option>
+                  <option value="BAY" class="bg-white text-slate-900">BAY</option>
+                  <option value="BVB" class="bg-white text-slate-900">BVB</option>
+                  <option value="INT" class="bg-white text-slate-900">INT</option>
+                  <option value="LEV" class="bg-white text-slate-900">LEV</option>
+                  <option value="LIV" class="bg-white text-slate-900">LIV</option>
+                  <option value="MCI" class="bg-white text-slate-900">MCI</option>
+                  <option value="PSG" class="bg-white text-slate-900">PSG</option>
+                  <option value="RMA" class="bg-white text-slate-900">RMA</option>
+                </select>
+                <svg class="w-3 h-3 text-gray-600 pointer-events-none shrink-0 -ml-3" viewBox="0 0 12 12" fill="currentColor">
+                  <path d="M2.5 4.5L6 8l3.5-3.5H2.5z"/>
+                </svg>
+              </div>
+            </label>
+          </div>
+
+          <!-- Price Dropdown Card -->
+          <div class="col-span-3 relative">
+            <label for="filterPrice" class="block bg-white hover:bg-slate-50 transition rounded-2xl px-2.5 sm:px-3 py-2 cursor-pointer border border-slate-200 shadow-xs">
+              <span class="block text-[11px] sm:text-xs text-gray-600 leading-tight">Price</span>
+              <div class="flex items-center justify-between mt-0.5">
+                <select id="filterPrice" class="w-full bg-transparent text-slate-900 font-extrabold text-xs sm:text-[14px] appearance-none focus:outline-none cursor-pointer pr-3">
+                  <option value="13" class="bg-white text-slate-900">€13m</option>
+                  <option value="11" class="bg-white text-slate-900">€11m</option>
+                  <option value="10" class="bg-white text-slate-900">€10m</option>
+                  <option value="9" class="bg-white text-slate-900">€9m</option>
+                  <option value="7" class="bg-white text-slate-900">€7m</option>
+                  <option value="6" class="bg-white text-slate-900">€6m</option>
+                </select>
+                <svg class="w-3 h-3 text-gray-600 pointer-events-none shrink-0 -ml-2.5" viewBox="0 0 12 12" fill="currentColor">
+                  <path d="M2.5 4.5L6 8l3.5-3.5H2.5z"/>
+                </svg>
+              </div>
+            </label>
+          </div>
+
+          <!-- Search Square Button -->
+          <div class="col-span-1 flex">
+            <button
+              id="toggleSearchBtn"
+              type="button"
+              aria-label="Search players"
+              class="w-full bg-white hover:bg-slate-50 transition rounded-2xl flex items-center justify-center text-gray-600 border border-slate-200 shadow-xs"
+            >
+              <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="7" />
+                <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Expandable Player Name Search Input -->
+        <div id="searchInputWrapper" class="hidden mt-2.5">
+          <div class="relative flex items-center">
+            <input
+              id="searchPlayerInput"
+              type="text"
+              placeholder="Search player name or club (e.g. Mbappé, RMA, Yamal)..."
+              class="w-full bg-white text-slate-900 placeholder-slate-400 text-xs sm:text-sm rounded-2xl pl-3 pr-8 py-3 focus:outline-none border border-slate-200"
+            />
+            <button id="clearSearchBtn" type="button" class="absolute right-2.5 text-xs text-slate-500 hover:text-slate-900">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scrollable Player Table Container -->
+      <div class="flex-1 overflow-y-auto overflow-x-auto ucl-scrollbar relative bg-[#80808069]">
+        <table class="w-full min-w-[460px] text-left border-collapse">
+          <!-- Sticky Table Header -->
+          <thead class="sticky top-0 z-20 bg-[#FFF] text-[12px] sm:text-[13px] font-medium text-[#000] border-b border-white/10">
+            <tr>
+              <th class="py-3.5 pl-4 pr-2 font-medium w-[40%]">Players</th>
+
+              <!-- Active Sorted Column: Price -->
+              <th
+                data-sort="price"
+                class="sort-header py-3.5 px-2 font-bold text-[#fca5a5] border-b-2 border-[#fca5a5] cursor-pointer whitespace-nowrap text-right"
+              >
+                <div class="inline-flex items-center justify-end gap-1.5 text-gray-600">
+                  <span>Price</span>
+                  <span class="inline-flex flex-col text-[8px] leading-[7px] text-[#fca5a5]">
+                  </span>
+                </div>
+              </th>
+
+              <th
+                data-sort="totalPts"
+                class="sort-header py-3.5 px-2 font-medium text-[#f7d4d8] hover:text-white cursor-pointer text-center leading-tight"
+              >
+                <div class="inline-flex items-center justify-center gap-1 text-gray-600">
+                  <span>Total<br/>pts</span>
+                  <span class="inline-flex flex-col text-[7px] leading-[6px] opacity-70">
+                  </span>
+                </div>
+              </th>
+
+              <th
+                data-sort="selected"
+                class="sort-header py-3.5 px-2 font-medium text-[#f7d4d8] hover:text-white cursor-pointer text-center whitespace-nowrap"
+              >
+                <div class="inline-flex items-center justify-center gap-1 text-gray-600">
+                  <span>Selected</span>
+                  <span class="inline-flex flex-col text-[7px] leading-[6px] opacity-70">
+                  </span>
+                </div>
+              </th>
+
+              <th
+                data-sort="mdPts"
+                class="sort-header py-3.5 px-2 font-medium text-[#f7d4d8] hover:text-white cursor-pointer text-center leading-tight"
+              >
+                <div class="inline-flex items-center justify-center gap-1 text-gray-600">
+                  <span>MD<br/>pts</span>
+                  <span class="inline-flex flex-col text-[7px] leading-[6px] opacity-70">
+                  </span>
+                </div>
+              </th>
+
+              <th
+                data-sort="ptsPerEuro"
+                class="sort-header py-3.5 pl-2 pr-4 font-medium text-[#f7d4d8] hover:text-white cursor-pointer text-center leading-tight"
+              >
+                <div class="inline-flex items-center justify-center gap-1 text-gray-600">
+                  <span>Pts per<br/>€</span>
+                  <span class="inline-flex flex-col text-[7px] leading-[6px] opacity-70">
+                  </span>
+                </div>
+              </th>
+            </tr>
+          </thead>
+
+          <!-- Player List Rows -->
+          <tbody id="playerTableBody" class="divide-y divide-black/[0.08] text-xs sm:text-[14px] bg-white ">
+            <!-- Populated dynamically via JS -->
+          </tbody>
+        </table>
+      </div>
+    </aside>
+  </main>
+
+  <!-- SUBTLE TOAST NOTIFICATION (Replaces alert) -->
+  <div
+    id="toastBanner"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#450a0f] border border-[#fca5a5] text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 z-50"
+  >
+    Player added to squad
+  </div>
+
+  <!-- PLAYER STATS MODAL -->
+  <div
+    id="playerStatsModal"
+    class="fixed inset-0 bg-black/75 backdrop-blur-xs hidden items-center justify-center p-4 z-50"
+  >
+    <div class="bg-[#808080] border border-[#fca5a5]/40 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl text-white">
+      <div class="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+        <div class="flex items-center gap-3.5">
+          <div id="modalAvatar" class="w-12 h-12 rounded-full bg-white flex items-center justify-center shrink-0"></div>
+          <div>
+            <span id="modalPosBadge" class="inline-block text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-[#991b1b] text-[#fca5a5] mb-1">FWD</span>
+            <h3 id="modalPlayerName" class="text-lg font-black leading-tight">Player Name</h3>
+            <p id="modalFixture" class="text-xs text-[#f5b8be] font-medium mt-0.5">TEAM v OPP</p>
+          </div>
+        </div>
+        <button id="closeStatsModalBtn" type="button" class="text-[#fecaca] hover:text-white text-lg font-bold px-2 py-1 rounded-lg hover:bg-white/10">✕</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5 my-4 text-center">
+        <div class="bg-[#380a0f] border border-white/10 rounded-xl p-3">
+          <span class="block text-[11px] text-gray/900">Price</span>
+          <span id="modalPrice" class="block text-base font-black text-white mt-0.5">€11.2m</span>
+        </div>
+        <div class="bg-[#380a0f] border border-white/10 rounded-xl p-3">
+          <span class="block text-[11px] text-[#fecaca]">Total Pts</span>
+          <span id="modalTotalPts" class="block text-base font-black text-[#fca5a5] mt-0.5">61</span>
+        </div>
+        <div class="bg-[#380a0f] border border-white/10 rounded-xl p-3">
+          <span class="block text-[11px] text-[#fecaca]">MD Pts</span>
+          <span id="modalMdPts" class="block text-base font-black text-white mt-0.5">13</span>
+        </div>
+        <div class="bg-[#380a0f] border border-white/10 rounded-xl p-3">
+          <span class="block text-[11px] text-[#fecaca]">Selected</span>
+          <span id="modalSelected" class="block text-base font-black text-white mt-0.5">62%</span>
+        </div>
+        <div class="bg-[#380a0f] border border-white/10 rounded-xl p-3">
+          <span class="block text-[11px] text-[#fecaca]">Pts / €</span>
+          <span id="modalPtsPerEuro" class="block text-base font-black text-white mt-0.5">5.5</span>
+        </div>
+        <div class="bg-[#380a0f] border border-white/10 rounded-xl p-3">
+          <span class="block text-[11px] text-[#fecaca]">Form</span>
+          <span id="modalForm" class="block text-base font-black text-emerald-300 mt-0.5">9.2</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button id="modalSecondaryBtn" type="button" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-[#fecaca] hover:bg-white/10 transition">Close</button>
+        <button id="modalActionBtn" type="button" class="px-5 py-2 rounded-lg text-xs sm:text-sm font-black bg-white text-[#7f1d1d] hover:bg-[#fee2e2] transition shadow">Add to Squad</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SQUAD SUMMARY MODAL -->
+  <div
+    id="squadSummaryModal"
+    class="fixed inset-0 bg-black/75 backdrop-blur-xs hidden items-center justify-center p-4 z-50"
+  >
+    <div class="bg-[#808080] border border-[#fca5a5]/40 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl text-white">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
+        <div>
+          <span class="text-[10px] font-black uppercase tracking-widest text-[#fca5a5]">Fantasy League</span>
+          <h3 class="text-lg sm:text-xl font-black mt-0.5">Your Squad Summary</h3>
+        </div>
+        <button id="closeSummaryModalBtn" type="button" class="text-[#fecaca] hover:text-white text-lg font-bold px-2 py-1 rounded-lg hover:bg-white/10">✕</button>
+      </div>
+      <div id="summaryContent" class="my-4 max-h-72 overflow-y-auto ucl-scrollbar space-y-2 text-xs sm:text-sm"></div>
+      <div class="flex items-center justify-between border-t border-white/10 pt-3.5">
+        <div id="summaryBudgetText" class="text-xs sm:text-sm font-bold text-[#fecdd3]"></div>
+        <button id="confirmSquadDoneBtn" type="button" class="bg-white text-[#7f1d1d] hover:bg-[#fee2e2] font-black text-xs sm:text-sm px-5 py-2 rounded-lg transition shadow">
+          Confirm Team
+        </button>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+{% block scripts %}
+<script>
+{% raw %}
+    // Complete Player Database across FWD, MID, DEF, GK (24+ players)
+    const PLAYERS_DATA = [
+      { id: 1, name: 'K. Mbappé', fixture: 'RMA v LASK', team: 'RMA', pos: 'FWD', price: 11.2, totalPts: 61, selected: 62, mdPts: 13, ptsPerEuro: 5.5, form: '9.4', badgeType: 'info', jerseyColor: '#ffffff', trimColor: '#1e3a8a', initials: 'KM' },
+      { id: 2, name: 'H. Kane', fixture: 'MUN v BAY', team: 'BAY', pos: 'FWD', price: 11.2, totalPts: 39, selected: 27, mdPts: 0, ptsPerEuro: 3.5, form: '7.8', badgeType: 'plus', jerseyColor: '#dc2626', trimColor: '#ffffff', initials: 'HK' },
+      { id: 3, name: 'E. Haaland', fixture: 'LEN v MCI', team: 'MCI', pos: 'FWD', price: 11.2, totalPts: 36, selected: 30, mdPts: 6, ptsPerEuro: 3.2, form: '8.1', badgeType: 'info', jerseyColor: '#67e8f9', trimColor: '#1e3a8a', initials: 'EH' },
+      { id: 4, name: 'Vini Jr.', fixture: 'RMA v LASK', team: 'RMA', pos: 'FWD', price: 11.0, totalPts: 54, selected: 44, mdPts: 10, ptsPerEuro: 4.9, form: '9.1', badgeType: 'info', jerseyColor: '#ffffff', trimColor: '#1e3a8a', initials: 'VJ' },
+      { id: 5, name: 'M. Salah', fixture: 'LIV v MIL', team: 'LIV', pos: 'MID', price: 10.8, totalPts: 49, selected: 39, mdPts: 9, ptsPerEuro: 4.5, form: '8.9', badgeType: 'info', jerseyColor: '#dc2626', trimColor: '#fbbf24', initials: 'MS' },
+      { id: 6, name: 'J. Bellingham', fixture: 'RMA v LASK', team: 'RMA', pos: 'MID', price: 10.5, totalPts: 45, selected: 41, mdPts: 8, ptsPerEuro: 4.3, form: '8.6', badgeType: 'info', jerseyColor: '#ffffff', trimColor: '#1e3a8a', initials: 'JB' },
+      { id: 7, name: 'L. Yamal', fixture: 'SPO v BAR', team: 'BAR', pos: 'MID', price: 10.2, totalPts: 41, selected: 29, mdPts: 0, ptsPerEuro: 4.0, form: '8.4', badgeType: 'plus', jerseyColor: '#1d4ed8', trimColor: '#b91c1c', initials: 'LY' },
+      { id: 8, name: 'O. Dembélé', fixture: 'COM v PSG', team: 'PSG', pos: 'FWD', price: 10.1, totalPts: 33, selected: 18, mdPts: 2, ptsPerEuro: 3.3, form: '7.5', badgeType: 'info', jerseyColor: '#1e293b', trimColor: '#ef4444', initials: 'OD' },
+      { id: 9, name: 'J. Alvarez', fixture: 'BOD v ATM', team: 'ATM', pos: 'FWD', price: 10.0, totalPts: 23, selected: 7, mdPts: 2, ptsPerEuro: 2.3, form: '6.9', badgeType: 'info', jerseyColor: '#ef4444', trimColor: '#ffffff', initials: 'JA' },
+      { id: 10, name: 'B. Saka', fixture: 'ARS v PSV', team: 'ARS', pos: 'MID', price: 9.8, totalPts: 43, selected: 35, mdPts: 7, ptsPerEuro: 4.4, form: '8.5', badgeType: 'info', jerseyColor: '#ef4444', trimColor: '#ffffff', initials: 'BS' },
+      { id: 11, name: 'Raphinha', fixture: 'SPO v BAR', team: 'BAR', pos: 'MID', price: 9.7, totalPts: 41, selected: 48, mdPts: 7, ptsPerEuro: 4.2, form: '8.7', badgeType: 'info', jerseyColor: '#1d4ed8', trimColor: '#b91c1c', initials: 'RA' },
+      { id: 12, name: 'F. Wirtz', fixture: 'LEV v INT', team: 'LEV', pos: 'MID', price: 9.5, totalPts: 42, selected: 31, mdPts: 8, ptsPerEuro: 4.4, form: '8.6', badgeType: 'info', jerseyColor: '#111827', trimColor: '#dc2626', initials: 'FW' },
+      { id: 13, name: 'Jamal Musiala', fixture: 'MUN v BAY', team: 'BAY', pos: 'MID', price: 9.4, totalPts: 38, selected: 24, mdPts: 6, ptsPerEuro: 4.0, form: '8.0', badgeType: 'info', jerseyColor: '#dc2626', trimColor: '#ffffff', initials: 'JM' },
+      { id: 14, name: 'Pedri', fixture: 'SPO v BAR', team: 'BAR', pos: 'MID', price: 7.8, totalPts: 34, selected: 21, mdPts: 5, ptsPerEuro: 4.4, form: '7.9', badgeType: 'info', jerseyColor: '#1d4ed8', trimColor: '#b91c1c', initials: 'PE' },
+      { id: 15, name: 'T. Alexander-Arnold', fixture: 'LIV v MIL', team: 'LIV', pos: 'DEF', price: 6.8, totalPts: 39, selected: 34, mdPts: 8, ptsPerEuro: 5.7, form: '8.3', badgeType: 'info', jerseyColor: '#dc2626', trimColor: '#fbbf24', initials: 'TA' },
+      { id: 16, name: 'A. Hakimi', fixture: 'COM v PSG', team: 'PSG', pos: 'DEF', price: 6.5, totalPts: 37, selected: 33, mdPts: 8, ptsPerEuro: 5.7, form: '8.2', badgeType: 'info', jerseyColor: '#1e293b', trimColor: '#ef4444', initials: 'AH' },
+      { id: 17, name: 'Van Dijk', fixture: 'LIV v MIL', team: 'LIV', pos: 'DEF', price: 6.4, totalPts: 36, selected: 29, mdPts: 7, ptsPerEuro: 5.6, form: '8.1', badgeType: 'info', jerseyColor: '#dc2626', trimColor: '#fbbf24', initials: 'VD' },
+      { id: 18, name: 'A. Rüdiger', fixture: 'RMA v LASK', team: 'RMA', pos: 'DEF', price: 6.2, totalPts: 35, selected: 28, mdPts: 6, ptsPerEuro: 5.6, form: '8.0', badgeType: 'info', jerseyColor: '#ffffff', trimColor: '#1e3a8a', initials: 'AR' },
+      { id: 19, name: 'W. Saliba', fixture: 'ARS v PSV', team: 'ARS', pos: 'DEF', price: 6.0, totalPts: 33, selected: 31, mdPts: 6, ptsPerEuro: 5.5, form: '7.9', badgeType: 'info', jerseyColor: '#ef4444', trimColor: '#ffffff', initials: 'WS' },
+      { id: 20, name: 'J. Koundé', fixture: 'SPO v BAR', team: 'BAR', pos: 'DEF', price: 5.8, totalPts: 31, selected: 22, mdPts: 5, ptsPerEuro: 5.3, form: '7.7', badgeType: 'info', jerseyColor: '#1d4ed8', trimColor: '#b91c1c', initials: 'JK' },
+      { id: 21, name: 'F. Dimarco', fixture: 'LEV v INT', team: 'INT', pos: 'DEF', price: 5.8, totalPts: 36, selected: 26, mdPts: 7, ptsPerEuro: 6.2, form: '8.4', badgeType: 'info', jerseyColor: '#1d4ed8', trimColor: '#0f172a', initials: 'FD' },
+      { id: 22, name: 'T. Courtois', fixture: 'RMA v LASK', team: 'RMA', pos: 'GK', price: 6.0, totalPts: 32, selected: 25, mdPts: 6, ptsPerEuro: 5.3, form: '8.1', badgeType: 'info', jerseyColor: '#bef264', trimColor: '#1e3a8a', initials: 'TC' },
+      { id: 23, name: 'Alisson', fixture: 'LIV v MIL', team: 'LIV', pos: 'GK', price: 5.8, totalPts: 30, selected: 23, mdPts: 6, ptsPerEuro: 5.2, form: '8.0', badgeType: 'info', jerseyColor: '#10b981', trimColor: '#064e3b', initials: 'AL' },
+      { id: 24, name: 'M. Neuer', fixture: 'MUN v BAY', team: 'BAY', pos: 'GK', price: 5.7, totalPts: 29, selected: 20, mdPts: 5, ptsPerEuro: 5.1, form: '7.8', badgeType: 'info', jerseyColor: '#38bdf8', trimColor: '#1e3a8a', initials: 'MN' },
+      { id: 25, name: 'D. Raya', fixture: 'ARS v PSV', team: 'ARS', pos: 'GK', price: 5.6, totalPts: 31, selected: 29, mdPts: 6, ptsPerEuro: 5.5, form: '8.0', badgeType: 'info', jerseyColor: '#fde047', trimColor: '#1e293b', initials: 'DR' },
+      { id: 26, name: 'G. Kobel', fixture: 'BVB v CEL', team: 'BVB', pos: 'GK', price: 5.5, totalPts: 28, selected: 18, mdPts: 5, ptsPerEuro: 5.1, form: '7.7', badgeType: 'info', jerseyColor: '#facc15', trimColor: '#111827', initials: 'GK' },
+    ];
+
+    // 15-Slot Formation Structure matching the screenshot (3 FWD, 5 MID, 5 DEF, 2 GK)
+    const INITIAL_SLOTS = [
+      // Row 0: 3 FWDs (Index 0 is highlighted by default as in screenshot)
+      { slotId: 'FWD-0', pos: 'FWD', row: 0, player: null },
+      { slotId: 'FWD-1', pos: 'FWD', row: 0, player: null },
+      { slotId: 'FWD-2', pos: 'FWD', row: 0, player: null },
+      // Row 1: 5 MIDs
+      { slotId: 'MID-0', pos: 'MID', row: 1, player: null },
+      { slotId: 'MID-1', pos: 'MID', row: 1, player: null },
+      { slotId: 'MID-2', pos: 'MID', row: 1, player: null },
+      { slotId: 'MID-3', pos: 'MID', row: 1, player: null },
+      { slotId: 'MID-4', pos: 'MID', row: 1, player: null },
+      // Row 2: 5 DEFs
+      { slotId: 'DEF-0', pos: 'DEF', row: 2, player: null },
+      { slotId: 'DEF-1', pos: 'DEF', row: 2, player: null },
+      { slotId: 'DEF-2', pos: 'DEF', row: 2, player: null },
+      { slotId: 'DEF-3', pos: 'DEF', row: 2, player: null },
+      { slotId: 'DEF-4', pos: 'DEF', row: 2, player: null },
+      // Row 3: 2 GKs
+      { slotId: 'GK-0', pos: 'GK', row: 3, player: null },
+      { slotId: 'GK-1', pos: 'GK', row: 3, player: null },
+    ];
+
+    // Application State
+    let slots = JSON.parse(JSON.stringify(INITIAL_SLOTS));
+    let activeSlotId = 'FWD-0';
+    let filterPosition = 'All';
+    let filterTeam = 'All';
+    let filterMaxPrice = 13;
+    let searchQuery = '';
+    let sortBy = 'price';
+    let sortAsc = false;
+
+    const MAX_BUDGET = 100.0;
+
+    // Helper: Show subtle toast message
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toastBanner');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    // Helper: Format price cleanly (€11.2m or €10m)
+    function formatPrice(val) {
+      const rounded = Math.round(val * 10) / 10;
+      return `€${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)}m`;
+    }
+
+    // Calculate current squad count and remaining budget
+    function getSquadMetrics() {
+      const selectedPlayers = slots.filter(s => s.player !== null).map(s => s.player);
+      const spent = selectedPlayers.reduce((sum, p) => sum + p.price, 0);
+      const remaining = Math.round((MAX_BUDGET - spent) * 10) / 10;
+      return {
+        count: selectedPlayers.length,
+        remaining,
+        selectedIds: new Set(selectedPlayers.map(p => p.id)),
+      };
+    }
+
+    // Render Pitch Formation Slots
+    function renderPitch() {
+      const container = document.getElementById('pitchFormation');
+      container.innerHTML = '';
+
+      // Group slots into rows 0..3 with narrower top perspective spacing
+      const rowWidths = [
+        'w-[66%] sm:w-[62%] mx-auto justify-between',
+        'w-[88%] sm:w-[85%] mx-auto justify-between',
+        'w-[94%] sm:w-[92%] mx-auto justify-between',
+        'w-[42%] sm:w-[38%] mx-auto justify-between',
+      ];
+
+      [0, 1, 2, 3].forEach((rowIndex) => {
+        const rowSlots = slots.filter(s => s.row === rowIndex);
+        const rowDiv = document.createElement('div');
+        rowDiv.className = `flex items-center ${rowWidths[rowIndex]}`;
+
+        rowSlots.forEach((slot) => {
+          const isSelected = slot.slotId === activeSlotId;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.onclick = () => handleSlotClick(slot.slotId);
+
+          // Highlighted rounded card container (matches first FWD slot in screenshot)
+          btn.className = `slot-card flex flex-col items-center justify-center rounded-lg px-2 py-1.5 sm:px-3 sm:py-2 min-w-[54px] sm:min-w-[74px] focus:outline-none ${
+            isSelected ? 'slot-active-box' : 'border border-transparent hover:bg-white/10'
+          }`;
+
+          if (slot.player) {
+            // Assigned Player Jersey View
+            btn.innerHTML = `
+              <div class="relative mb-1">
+                <svg class="w-9 h-8 sm:w-11 sm:h-9 drop-shadow" viewBox="0 0 64 54">
+                  <path d="M18 6 L25 3 C28 7 36 7 39 3 L46 6 L58 17 L50 24 L45 19 L45 50 L19 50 L19 19 L14 24 L6 17 Z"
+                    fill="${slot.player.jerseyColor}" stroke="${slot.player.trimColor}" stroke-width="2.5" stroke-linejoin="round"/>
+                </svg>
+                <span onclick="event.stopPropagation(); removePlayerFromSlot('${slot.slotId}')"
+                  title="Remove player"
+                  class="absolute -top-1 -right-1.5 w-4 h-4 rounded-full bg-[#450a0f] text-white text-[10px] font-bold flex items-center justify-center border border-white/40 hover:bg-red-600 transition">
+                  ×
+                </span>
+              </div>
+              <div class="w-full max-w-[76px] rounded overflow-hidden shadow text-center">
+                <div class="bg-white text-[#450a0f] text-[10px] sm:text-[11px] font-extrabold px-1.5 py-0.5 truncate">
+                  ${slot.player.name}
+                </div>
+                <div class="bg-[#3b090e] text-white text-[9px] sm:text-[10px] font-bold px-1 py-0.5">
+                  ${formatPrice(slot.player.price)}
+                </div>
+              </div>
+            `;
+          } else {
+            // Empty Silhouette Jersey View matching green turf
+            const badgeStyle = isSelected
+              ? 'bg-white text-[#14532d] shadow-sm'
+              : 'bg-[#0b3d1e] text-white';
+
+            btn.innerHTML = `
+              <div class="relative mb-1.5">
+                <svg class="w-9 h-8 sm:w-11 sm:h-9" viewBox="0 0 64 54">
+                  <path d="M18 6 L25 3 C28 7 36 7 39 3 L46 6 L58 17 L50 24 L45 19 L45 50 L19 50 L19 19 L14 24 L6 17 Z"
+                    fill="rgba(10, 54, 28, 0.55)" />
+                  <path d="M32 21 V33 M26 27 H38" stroke="rgba(220, 252, 231, 0.9)" stroke-width="2.8" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <span class="${badgeStyle} text-[10px] sm:text-[11px] font-extrabold tracking-wider px-2.5 sm:px-3.5 py-0.5 rounded-[4px] uppercase">
+                ${slot.pos}
+              </span>
+            `;
+          }
+
+          rowDiv.appendChild(btn);
+        });
+
+        container.appendChild(rowDiv);
+      });
+    }
+
+    // Handle clicking a pitch slot
+    function handleSlotClick(slotId) {
+      const slot = slots.find(s => s.slotId === slotId);
+      if (!slot) return;
+
+      if (activeSlotId === slotId && filterPosition === slot.pos) {
+        // Toggle back to All if clicking the already-active slot
+        filterPosition = 'All';
+        document.getElementById('filterPosition').value = 'All';
+      } else {
+        activeSlotId = slotId;
+        filterPosition = slot.pos;
+        document.getElementById('filterPosition').value = slot.pos;
+      }
+      renderPitch();
+      renderPlayerTable();
+    }
+
+    // Remove player from a specific pitch slot
+    function removePlayerFromSlot(slotId) {
+      const slot = slots.find(s => s.slotId === slotId);
+      if (slot && slot.player) {
+        const removedName = slot.player.name;
+        slot.player = null;
+        activeSlotId = slotId;
+        updateFooter();
+        renderPitch();
+        renderPlayerTable();
+        showToast(`Removed ${removedName}`);
+      }
+    }
+
+    // Add or Toggle player in squad
+    function selectPlayer(playerId) {
+      const player = PLAYERS_DATA.find(p => p.id === playerId);
+      if (!player) return;
+
+      const { remaining, selectedIds } = getSquadMetrics();
+
+      // Clicking an already-selected player removes them and refunds their price
+      if (selectedIds.has(player.id)) {
+        const existingSlot = slots.find(s => s.player && s.player.id === player.id);
+        if (existingSlot) {
+          removePlayerFromSlot(existingSlot.slotId);
+        }
+        return;
+      }
+
+      // Find target slot: either activeSlot if matching position & empty, or first empty slot of player's position
+      let targetSlot = slots.find(s => s.slotId === activeSlotId && s.pos === player.pos && !s.player);
+      if (!targetSlot) {
+        targetSlot = slots.find(s => s.pos === player.pos && !s.player);
+      }
+      if (!targetSlot) {
+        // Replace active slot if same position
+        targetSlot = slots.find(s => s.slotId === activeSlotId && s.pos === player.pos);
+      }
+
+      if (!targetSlot) {
+        showToast(`All ${player.pos} slots are full! Remove a ${player.pos} first.`);
+        return;
+      }
+
+      const refund = targetSlot.player ? targetSlot.player.price : 0;
+      if (remaining + refund < player.price) {
+        showToast(`Insufficient budget for ${player.name} (${formatPrice(player.price)})`);
+        return;
+      }
+
+      targetSlot.player = player;
+
+      // Advance activeSlotId to next empty slot
+      const nextEmpty = slots.find(s => s.pos === player.pos && !s.player) || slots.find(s => !s.player);
+      if (nextEmpty) {
+        activeSlotId = nextEmpty.slotId;
+      }
+
+      updateFooter();
+      renderPitch();
+      renderPlayerTable();
+      showToast(`Added ${player.name} (${player.pos})`);
+    }
+
+    // Render Right-Hand Player Market Table
+    function renderPlayerTable() {
+      const tbody = document.getElementById('playerTableBody');
+      const { selectedIds } = getSquadMetrics();
+
+      // Filter players
+      let filtered = PLAYERS_DATA.filter((p) => {
+        if (filterPosition !== 'All' && p.pos !== filterPosition) return false;
+        if (filterTeam !== 'All' && p.team !== filterTeam) return false;
+        if (p.price > filterMaxPrice) return false;
+        if (searchQuery.trim() !== '') {
+          const q = searchQuery.toLowerCase();
+          if (!p.name.toLowerCase().includes(q) && !p.team.toLowerCase().includes(q) && !p.fixture.toLowerCase().includes(q)) {
+            return false;
+          }
+        }
+        return true;
+      });
+
+      // Sort players
+      filtered.sort((a, b) => {
+        const valA = a[sortBy];
+        const valB = b[sortBy];
+        return sortAsc ? valA - valB : valB - valA;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-10 text-center text-[#fecaca] text-sm">
+              No players match your current filters.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((p) => {
+        const isInSquad = selectedIds.has(p.id);
+        const badgeIcon = p.badgeType === 'plus'
+          ? `<button type="button" onclick="event.stopPropagation(); openPlayerStats(${p.id})" title="View player stats" class="absolute -bottom-0.5 -left-0.5 w-3.5 h-3.5 rounded-full bg-white text-[#450a0f] text-[10px] font-black flex items-center justify-center shadow hover:scale-110 transition">+</button>`
+          : `<button type="button" onclick="event.stopPropagation(); openPlayerStats(${p.id})" title="View player stats" class="absolute -bottom-0.5 -left-0.5 w-3.5 h-3.5 rounded-full bg-[#fca5a5] text-[#450a0f] text-[9px] font-black italic flex items-center justify-center shadow hover:scale-110 transition">i</button>`;
+
+        return `
+          <tr
+            onclick="selectPlayer(${p.id})"
+            class="group cursor-pointer transition-colors ${isInSquad ? 'bg-[#16a34a]/65 opacity-75' : 'hover:bg-[#16a34a]/80'}"
+          >
+            <!-- Player Avatar + Name + Fixture -->
+            <td class="py-3 pl-4 pr-2">
+              <div class="flex items-center gap-3">
+                <div class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white flex items-center justify-center shrink-0 shadow-inner border border-white/30">
+                  <!-- Stylized Player Bust SVG -->
+                  <svg class="w-8 h-8 rounded-full overflow-hidden" viewBox="0 0 40 40">
+                    <circle cx="20" cy="14" r="7" fill="#d99b78" />
+                    <path d="M13 13 C13 7 27 7 27 13 C26 10 14 10 13 13 Z" fill="#1e293b" />
+                    <path d="M7 39 C8 28 32 28 33 39 Z" fill="${p.jerseyColor}" stroke="${p.trimColor}" stroke-width="1.5" />
+                  </svg>
+                  ${badgeIcon}
+                </div>
+                <div class="min-w-0">
+                  <div class="font-bold text-gray-900 text-[13px] sm:text-[14px] leading-tight truncate group-hover:text-white transition-colors">
+                    ${p.name}
+                  </div>
+                  <div class="text-[11px] sm:text-[12px] text-gray-500 font-medium mt-0.5 group-hover:text-white/70">
+                    ${p.fixture}
+                  </div>
+                </div>
+              </div>
+            </td>
+
+            <!-- Price & Position -->
+            <td class="py-3 px-2 text-right whitespace-nowrap">
+              <div class="font-bold text-gray-900 text-[13px] sm:text-[14px] leading-tight group-hover:text-white">${formatPrice(p.price)}</div>
+              <div class="text-[11px] text-gray-500 font-medium mt-0.5 group-hover:text-white/70">${p.pos}</div>
+            </td>
+
+            <!-- Total pts -->
+            <td class="py-3 px-2 text-center font-bold text-gray-900 text-[13px] sm:text-[14px] group-hover:text-white">
+              ${p.totalPts}
+            </td>
+
+            <!-- Selected % -->
+            <td class="py-3 px-2 text-center font-bold text-gray-900 text-[13px] sm:text-[14px] whitespace-nowrap group-hover:text-white">
+              ${p.selected} %
+            </td>
+
+            <!-- MD pts -->
+            <td class="py-3 px-2 text-center font-bold text-gray-900 text-[13px] sm:text-[14px] group-hover:text-white">
+              ${p.mdPts}
+            </td>
+
+            <!-- Pts per € -->
+            <td class="py-3 pl-2 pr-4 text-center font-bold text-gray-900 text-[13px] sm:text-[14px] group-hover:text-white">
+              ${p.ptsPerEuro}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Open Player Stats Modal
+    function openPlayerStats(playerId) {
+      const player = PLAYERS_DATA.find(p => p.id === playerId);
+      if (!player) return;
+
+      const { selectedIds } = getSquadMetrics();
+      const isInSquad = selectedIds.has(player.id);
+
+      document.getElementById('modalAvatar').innerHTML = `
+        <svg class="w-10 h-10 rounded-full overflow-hidden" viewBox="0 0 40 40">
+          <circle cx="20" cy="14" r="7" fill="#d99b78" />
+          <path d="M13 13 C13 7 27 7 27 13 C26 10 14 10 13 13 Z" fill="#1e293b" />
+          <path d="M7 39 C8 28 32 28 33 39 Z" fill="${player.jerseyColor}" stroke="${player.trimColor}" stroke-width="1.5" />
+        </svg>
+      `;
+      document.getElementById('modalPosBadge').textContent = `${player.pos} • ${player.team}`;
+      document.getElementById('modalPlayerName').textContent = player.name;
+      document.getElementById('modalFixture').textContent = `Next fixture: ${player.fixture}`;
+      document.getElementById('modalPrice').textContent = formatPrice(player.price);
+      document.getElementById('modalTotalPts').textContent = player.totalPts;
+      document.getElementById('modalMdPts').textContent = player.mdPts;
+      document.getElementById('modalSelected').textContent = `${player.selected}%`;
+      document.getElementById('modalPtsPerEuro').textContent = player.ptsPerEuro;
+      document.getElementById('modalForm').textContent = player.form;
+
+      const actionBtn = document.getElementById('modalActionBtn');
+      if (isInSquad) {
+        actionBtn.textContent = 'Remove from Squad';
+        actionBtn.onclick = () => {
+          const slot = slots.find(s => s.player && s.player.id === player.id);
+          if (slot) removePlayerFromSlot(slot.slotId);
+          closePlayerStats();
+        };
+      } else {
+        actionBtn.textContent = 'Add to Squad';
+        actionBtn.onclick = () => {
+          selectPlayer(player.id);
+          closePlayerStats();
+        };
+      }
+
+      const modal = document.getElementById('playerStatsModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePlayerStats() {
+      const modal = document.getElementById('playerStatsModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Update Squad Header Counters & Continue Button State
+    function updateFooter() {
+      const { count, remaining } = getSquadMetrics();
+      document.getElementById('squadCountDisplay').textContent = `${count}/15`;
+      document.getElementById('budgetRemainingDisplay').textContent = formatPrice(remaining);
+
+      const continueBtn = document.getElementById('continueBtn');
+      const resetBtn = document.getElementById('resetSquadBtn');
+
+      if (count > 0) {
+        resetBtn.classList.remove('hidden');
+        continueBtn.className = 'bg-[#b91c1c] hover:bg-[#991b1b] text-white font-black text-sm sm:text-[15px] px-6 sm:px-8 py-2.5 rounded-lg transition-all cursor-pointer shadow-md';
+      } else {
+        resetBtn.classList.add('hidden');
+        continueBtn.className = 'bg-slate-200 text-slate-500 font-bold text-sm sm:text-[15px] px-6 sm:px-8 py-2.5 rounded-lg transition-all cursor-not-allowed';
+      }
+    }
+
+    // Open Squad Summary Modal
+    function openSquadSummary() {
+      const selectedSlots = slots.filter(s => s.player !== null);
+      if (selectedSlots.length === 0) {
+        showToast('Add at least 1 player to review your squad');
+        return;
+      }
+
+      const { count, remaining } = getSquadMetrics();
+      const summaryContent = document.getElementById('summaryContent');
+      summaryContent.innerHTML = selectedSlots.map(s => `
+        <div class="flex items-center justify-between bg-[#380a0f] border border-white/10 rounded-xl px-3.5 py-2.5">
+          <div class="flex items-center gap-2.5">
+            <span class="text-[10px] font-black px-2 py-0.5 rounded bg-[#991b1b] text-[#fca5a5] w-10 text-center">${s.pos}</span>
+            <div>
+              <div class="font-bold text-white">${s.player.name}</div>
+              <div class="text-[11px] text-[#f5b8be]">${s.player.fixture}</div>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="font-black text-white">${formatPrice(s.player.price)}</div>
+            <div class="text-[11px] text-[#fca5a5]">${s.player.totalPts} pts</div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('summaryBudgetText').textContent = `Players: ${count}/15 • Remaining: ${formatPrice(remaining)}`;
+      const modal = document.getElementById('squadSummaryModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSquadSummary() {
+      const modal = document.getElementById('squadSummaryModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Auto-fill remaining slots automatically
+    function autoFillSquad() {
+      const { selectedIds } = getSquadMetrics();
+      let currentRemaining = getSquadMetrics().remaining;
+
+      // Sort affordable candidates by points per euro descending
+      const candidates = [...PLAYERS_DATA].sort((a, b) => b.ptsPerEuro - a.ptsPerEuro);
+
+      slots.forEach((slot) => {
+        if (!slot.player) {
+          const emptyCountAfter = slots.filter(s => !s.player).length - 1;
+          const minReserve = emptyCountAfter * 5.2;
+
+          const pick = candidates.find(
+            (p) =>
+              p.pos === slot.pos &&
+              !selectedIds.has(p.id) &&
+              currentRemaining - p.price >= minReserve
+          ) || candidates.find(
+            (p) =>
+              p.pos === slot.pos &&
+              !selectedIds.has(p.id) &&
+              currentRemaining >= p.price
+          );
+
+          if (pick) {
+            slot.player = pick;
+            selectedIds.add(pick.id);
+            currentRemaining = Math.round((currentRemaining - pick.price) * 10) / 10;
+          }
+        }
+      });
+
+      filterPosition = 'All';
+      document.getElementById('filterPosition').value = 'All';
+      updateFooter();
+      renderPitch();
+      renderPlayerTable();
+      showToast('Squad auto-filled within €100m budget!');
+    }
+
+    // Event Listeners Setup
+    document.addEventListener('DOMContentLoaded', () => {
+      renderPitch();
+      renderPlayerTable();
+      updateFooter();
+
+      // Mobile Navigation Toggle
+
+      // Filter Controls
+      document.getElementById('filterPosition').addEventListener('change', (e) => {
+        filterPosition = e.target.value;
+        renderPlayerTable();
+      });
+
+      document.getElementById('filterTeam').addEventListener('change', (e) => {
+        filterTeam = e.target.value;
+        renderPlayerTable();
+      });
+
+      document.getElementById('filterPrice').addEventListener('change', (e) => {
+        filterMaxPrice = parseFloat(e.target.value);
+        renderPlayerTable();
+      });
+
+      // Search Input Toggle & Filtering
+      const searchWrapper = document.getElementById('searchInputWrapper');
+      const searchInput = document.getElementById('searchPlayerInput');
+
+      document.getElementById('toggleSearchBtn').addEventListener('click', () => {
+        searchWrapper.classList.toggle('hidden');
+        if (!searchWrapper.classList.contains('hidden')) {
+          searchInput.focus();
+        }
+      });
+
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderPlayerTable();
+      });
+
+      document.getElementById('clearSearchBtn').addEventListener('click', () => {
+        searchQuery = '';
+        searchInput.value = '';
+        searchWrapper.classList.add('hidden');
+        renderPlayerTable();
+      });
+
+      // Column Sorting
+      document.querySelectorAll('.sort-header').forEach((th) => {
+        th.addEventListener('click', () => {
+          const field = th.dataset.sort;
+          if (sortBy === field) {
+            sortAsc = !sortAsc;
+          } else {
+            sortBy = field;
+            sortAsc = false;
+          }
+
+          // Update active rose-red header underline styling
+          document.querySelectorAll('.sort-header').forEach((header) => {
+            header.classList.remove('text-[#fca5a5]', 'border-b-2', 'border-[#fca5a5]', 'font-bold');
+            header.classList.add('text-[#f7d4d8]', 'font-medium');
+          });
+          th.classList.remove('text-[#f7d4d8]', 'font-medium');
+          th.classList.add('text-[#fca5a5]', 'border-b-2', 'border-[#fca5a5]', 'font-bold');
+
+          renderPlayerTable();
+        });
+      });
+
+      // Auto-fill & Reset buttons
+      document.getElementById('autoFillBtn').addEventListener('click', autoFillSquad);
+      document.getElementById('autoFillBtnMobile').addEventListener('click', autoFillSquad);
+
+      const handleReset = () => {
+        slots = JSON.parse(JSON.stringify(INITIAL_SLOTS));
+        activeSlotId = 'FWD-0';
+        filterPosition = 'All';
+        document.getElementById('filterPosition').value = 'All';
+        updateFooter();
+        renderPitch();
+        renderPlayerTable();
+        showToast('Squad reset to 0/15');
+      };
+
+      document.getElementById('resetSquadBtn').addEventListener('click', handleReset);
+
+      document.getElementById('continueBtn').addEventListener('click', openSquadSummary);
+
+      document.getElementById('closeStatsModalBtn').addEventListener('click', closePlayerStats);
+      document.getElementById('modalSecondaryBtn').addEventListener('click', closePlayerStats);
+      document.getElementById('playerStatsModal').addEventListener('click', (e) => {
+        if (e.target.id === 'playerStatsModal') closePlayerStats();
+      });
+
+      document.getElementById('closeSummaryModalBtn').addEventListener('click', closeSquadSummary);
+      document.getElementById('confirmSquadDoneBtn').addEventListener('click', () => {
+        closeSquadSummary();
+        showToast('Squad confirmed (demo data for now)');
+      });
+      document.getElementById('squadSummaryModal').addEventListener('click', (e) => {
+        if (e.target.id === 'squadSummaryModal') closeSquadSummary();
+      });
+    });
+{% endraw %}
+</script>
+{% endblock %}

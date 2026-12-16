@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="flex-1 bg-gradient-to-b from-[#7f1d1d] to-[#220609] text-white">
+  <section class="mx-auto max-w-4xl px-4 pt-16 pb-10 text-center sm:pt-24">
+    <span class="inline-block rounded-full bg-white/15 border border-white/20 px-3.5 py-1 text-xs font-bold tracking-wide">Fantasy football across Europe's top leagues</span>
+    <h1 class="mt-5 text-4xl font-black leading-tight sm:text-6xl">Build one squad.<br><span class="text-[#fca5a5]">Beat your friends.</span></h1>
+    <p class="mx-auto mt-5 max-w-xl text-base font-medium text-white/80 sm:text-lg">Pick 15 players from the Premier League, Bundesliga and more within a €100m budget. Your players score points for what they do on match day.</p>
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('squad') }}" class="rounded-full bg-white px-7 py-3 font-black text-[#7f1d1d] shadow transition hover:bg-[#fee2e2]">Go to my squad</a>
+      {% else %}
+        <a href="{{ url_for('auth.register') }}" class="rounded-full bg-white px-7 py-3 font-black text-[#7f1d1d] shadow transition hover:bg-[#fee2e2]">Create your account</a>
+        <a href="{{ url_for('auth.login') }}" class="rounded-full border border-white/30 bg-white/10 px-7 py-3 font-bold transition hover:bg-white/20">Log in</a>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="mx-auto grid max-w-4xl gap-4 px-4 pb-20 sm:grid-cols-3">
+    <div class="rounded-2xl border border-white/10 bg-white/10 p-5">
+      <div class="text-2xl font-black text-[#fca5a5]">15</div>
+      <h2 class="mt-1 font-black">Players, one budget</h2>
+      <p class="mt-1 text-sm font-medium text-white/70">2 goalkeepers, 5 defenders, 5 midfielders and 3 forwards, from any club.</p>
+    </div>
+    <div class="rounded-2xl border border-white/10 bg-white/10 p-5">
+      <div class="text-2xl font-black text-[#fca5a5]">Live</div>
+      <h2 class="mt-1 font-black">Real match points</h2>
+      <p class="mt-1 text-sm font-medium text-white/70">Goals, assists, clean sheets and cards from real games turn into your score.</p>
+    </div>
+    <div class="rounded-2xl border border-white/10 bg-white/10 p-5">
+      <div class="text-2xl font-black text-[#fca5a5]">Mini</div>
+      <h2 class="mt-1 font-black">Private leagues</h2>
+      <p class="mt-1 text-sm font-medium text-white/70">Create a league, share the code and climb the table together.</p>
+    </div>
+  </section>
+</main>
+{% endblock %}

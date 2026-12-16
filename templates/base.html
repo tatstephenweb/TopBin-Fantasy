@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Fantasy League{% endblock %}</title>
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet" />
+  <!-- Tailwind CDN is fine while developing; we compile it before launch. -->
+  <script src="{{ url_for('static', filename='js/tailwind.js') }}"></script>
+  <!--<script src="https://cdn.tailwindcss.com"></script>-->
+  <script>
+    tailwind.config = {
+          theme: {
+            extend: {
+              fontFamily: {
+                sans: ['Satoshi', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+              },
+              colors: {
+                ucl: {
+                  nav: '#b91c1c',
+                  bgTop: '#7f1d1d',
+                  bgBottom: '#220609',
+                  sidebar: '#220609',
+                  filterCard: '#991b1b',
+                  filterCardHover: '#b91c1c',
+                  cyan: '#fca5a5',
+                  cyanPill: '#ffffff',
+                  pitchTop: '#dc2626',
+                  pitchBottom: '#991b1b',
+                  badgeNavy: '#3b090e',
+                  footer: '#88131d',
+                  btnDisabled: '#7f1d1d',
+                },
+              },
+            },
+          },
+        };
+  </script>
+  <style>
+    * {
+      font-family: 'Satoshi', sans-serif;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #ffffff;
+      color: #111827;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Custom thin vertical scrollbar matching crimson theme */
+    .ucl-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .ucl-scrollbar::-webkit-scrollbar-track {
+      background: #DDD;
+    }
+    .ucl-scrollbar::-webkit-scrollbar-thumb {
+      background: #16a34a;
+      border-radius: 9999px;
+    }
+    .ucl-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #15803d;
+    }
+
+    /* 3D Perspective Pitch Trapezoid */
+    .pitch-stage {
+      perspective: 900px;
+    }
+
+    .pitch-surface {
+      background:
+        repeating-linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.08) 0px,
+          rgba(255, 255, 255, 0.08) 38px,
+          rgba(0, 0, 0, 0.06) 38px,
+          rgba(0, 0, 0, 0.06) 76px
+        ),
+        linear-gradient(180deg, #16a34a 0%, #15803d 55%, #166534 100%) !important;
+      clip-path: polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Active slot glow box */
+    .slot-active-box {
+      background: rgba(255, 255, 255, 0.26);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 8px 24px rgba(34, 6, 9, 0.35);
+    }
+
+    /* Jersey hover lift */
+    .slot-card {
+      transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+    }
+    .slot-card:hover {
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body class="{% block body_class %}min-h-screen flex flex-col{% endblock %}">
+
+  {% set ep = request.endpoint %}
+  {% block navbar %}
+  <header class="w-full bg-[#b91c1c] border-b border-white/15 z-40 shrink-0">
+    <div class="max-w-[1600px] mx-auto px-4 py-2 lg:px-6 flex items-center justify-between">
+      <div class="flex items-center gap-6 xl:gap-9">
+        <a href="/" class="text-white">
+          <img src="{{ url_for('static', filename='images/Frame.png') }}" class="w-[100px] md:w-[150px]">
+        </a>
+        <nav class="hidden md:flex items-center gap-6 text-[15px] font-medium text-white">
+          <a href="{{ url_for('squad') }}" class="{% if ep == 'squad' %}bg-white text-[#7f1d1d] font-bold px-4 py-1.5 rounded-full shadow-sm{% else %}hover:text-[#fecaca] transition-colors{% endif %}">Squad</a>
+          <span class="text-white/50 cursor-default" title="Coming soon">Leagues <span class="text-[10px] font-bold uppercase tracking-wider ml-1 bg-white/15 rounded px-1.5 py-0.5">soon</span></span>
+          <span class="text-white/50 cursor-default" title="Coming soon">Fixtures <span class="text-[10px] font-bold uppercase tracking-wider ml-1 bg-white/15 rounded px-1.5 py-0.5">soon</span></span>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-2">
+        {% block nav_actions %}{% endblock %}
+        {% if current_user.is_authenticated %}
+
+          <div class="relative inline-flex text-left flex justify-end w-full">
+            <details class="group relative">
+              <summary class="inline-flex w-full justify-center items-center gap-x-1.5 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-gray-900 transition-all hover:bg-gray-50 hover:ring-gray-300 hover:shadow active:scale-95 cursor-pointer list-none focus:outline-none select-none">
+                My Account
+                <svg class="-mr-1 h-5 w-5 text-gray-400 group-open:rotate-180 transition-transform duration-300 ease-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </summary>
+
+              <div class="absolute right-0 z-10 mt-3 w-64 origin-top-right rounded-2xl bg-white shadow-2xl ring-1 ring-black/5 focus:outline-none overflow-hidden transform opacity-0 scale-95 -translate-y-2 duration-200 ease-out group-open:opacity-100 group-open:scale-100 group-open:translate-y-0 transition-all">
+                <div class="px-5 py-4 bg-gray-50">
+                  <p class="text-xs text-gray-500">Signed in as</p>
+                  <p class="truncate text-sm font-bold text-gray-900 mt-1">{{ current_user.username }}</p>
+                  <p class="block text-sm font-medium text-gray-600">{{ current_user.email }}</p>
+                </div>
+                <div class="p-1.5 space-y-0.5">
+                  <a href="javascript:void(0)" class="block rounded-xl px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors">Account settings</a>
+                  <a href="javascript:void(0)" class="block rounded-xl px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors">Support</a>
+                  <a href="javascript:void(0)" class="block rounded-xl px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors">License</a>
+                </div>
+                <form method="post" action="{{ url_for('auth.logout' )}}" class="p-1.5 bg-gray-50/50 border-t border-gray-100">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="block rounded-xl px-4 py-2.5 text-sm font-medium text-[#b91c1c]">Sign out</button>
+                </form>
+              </div>
+            </details>
+          </div>
+
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="hidden md:inline text-sm font-medium text-white hover:text-[#fecaca] mr-2">Log in</a>
+          <a href="{{ url_for('auth.register') }}" class="hidden md:inline bg-white text-[#7f1d1d] font-bold text-sm px-4 py-1.5 rounded-full shadow-sm hover:bg-[#fee2e2] transition">Sign up</a>
+        {% endif %}
+        <!--<button id="mobileMenuBtn" type="button" class="md:hidden p-2 rounded-lg text-white hover:bg-white/10 focus:outline-none" aria-label="Toggle navigation">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>-->
+      </div>
+    </div>
+
+    <div id="mobileNavMenu" class="hidden md:hidden bg-[#88131d] border-t border-white/10 px-4 py-3 space-y-2 text-sm font-medium text-white">
+      <div class="flex flex-wrap gap-2 pb-2">{% block mobile_actions %}{% endblock %}</div>
+      <div class="grid grid-cols-2 gap-2 pt-1 text-white/90">
+        <a href="{{ url_for('squad') }}" class="py-1 hover:text-[#fecaca]">Squad</a>
+        <span class="py-1 text-white/50">Leagues (soon)</span>
+        {% if current_user.is_authenticated %}
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="py-1 hover:text-[#fecaca]">Log out ({{ current_user.username }})</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="py-1 hover:text-[#fecaca]">Log in</a>
+          <a href="{{ url_for('auth.register') }}" class="py-1 font-bold">Sign up</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+  {% endblock %}
+
+  <!-- Flash messages appear as small banners, like the squad toast -->
+  <div id="flashBox" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md space-y-2 pointer-events-none">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash pointer-events-auto rounded-xl px-4 py-3 text-sm font-bold shadow-2xl transition-opacity duration-500
+          {% if category == 'error' %}bg-white text-[#991b1b] border-l-4 border-[#b91c1c]
+          {% elif category == 'success' %}bg-white text-emerald-800 border-l-4 border-emerald-500
+          {% else %}bg-white text-slate-800 border-l-4 border-slate-400{% endif %}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+  </div>
+
+  {% block content %}{% endblock %}
+
+  <script>
+    document.getElementById('mobileMenuBtn').addEventListener('click', function () {
+      document.getElementById('mobileNavMenu').classList.toggle('hidden');
+    });
+    document.querySelectorAll('.flash').forEach(function (el) {
+      setTimeout(function () { el.style.opacity = '0'; }, 5000);
+      setTimeout(function () { el.remove(); }, 5600);
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Log in Fantasy League{% endblock %}
+{% block navbar %}{% endblock %}
+{% block content %}
+<main class="flex-1 flex items-center justify-center px-4 py-10">
+  <div class="w-full max-w-md p-6 sm:p-8">
+    <a href="/" class="text-white">
+      <img src="{{ url_for('static', filename='images/logo-red.png') }}" class="w-[50px] md:w-[80px]">
+    </a>
+    <h1 class="text-3xl font-bold text-[#000000] mt-8">Welcome back</h1>
+    <p class="text-sm text-slate-500 mt-1">Pick up your squad where you left it.</p>
+
+    <form method="post" class="mt-6 space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="block text-sm font-bold text-slate-700">Username or email
+        <input name="identifier" placeholder="username or email" required autocomplete="username" autofocus
+          class="mt-1 w-full border border-slate-300 px-3 py-2.5 font-medium text-slate-900 outline-none focus:border-[#000] focus:ring-1 focus:ring-[#000]/50">
+      </label>
+      <label class="block text-sm font-bold text-slate-700">Password
+        <input type="password" name="password" placeholder="password" required autocomplete="current-password"
+          class="mt-1 w-full border border-slate-300 px-3 py-2.5 font-medium text-slate-900 outline-none focus:border-[#000] focus:ring-1 focus:ring-[#000]/50">
+      </label>
+      <label class="flex items-center gap-2 text-sm font-medium text-slate-600">
+        <input type="checkbox" name="remember" class="accent-[#000]"> Keep me logged in
+      </label>
+      <button class="w-full bg-[#b91c1c] py-3 font-bold text-white transition hover:bg-[#991b1b]">Log in</button>
+    </form>
+
+    <p class="mt-6 text-center text-sm text-slate-500">New here?
+      <a href="{{ url_for('auth.register') }}" class="font-bold text-[#b91c1c] hover:underline">Create an account</a>
+    </p>
+  </div>
+</main>
+{% endblock %}

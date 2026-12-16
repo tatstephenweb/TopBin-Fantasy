@@ -9,37 +9,46 @@ login_manager = LoginManager()
 csrf = CSRFProtect()
 
 
-def create_app(overrides=None):
-    app = Flask(__name__)
-    url = DATABASE_URL
-    if url.startswith("postgres://"):  # Render/Heroku style URL
-        url = url.replace("postgres://", "postgresql://", 1)
-    app.config.update(SQLALCHEMY_DATABASE_URI=url, SECRET_KEY=SECRET_KEY)
-    if overrides:  # used by the tests
-        app.config.update(overrides)
+def _normalize_database_url(raw_url: str) -> str:
+    if raw_url and raw_url.startswith("postgres://"):
+        return raw_url.replace("postgres://", "postgresql://", 1)
+    return raw_url
 
-    db.init_app(app)
-    csrf.init_app(app)
-    login_manager.init_app(app)
+
+def create_app(overrides: dict | None = None) -> Flask:
+    flask_app = Flask(__name__)
+    db_url = _normalize_database_url(DATABASE_URL)
+
+    flask_app.config.update(
+        SQLALCHEMY_DATABASE_URI=db_url,
+        SECRET_KEY=SECRET_KEY,
+    )
+    if overrides:
+        flask_app.config.update(overrides)
+
+    db.init_app(flask_app)
+    csrf.init_app(flask_app)
+    login_manager.init_app(flask_app)
     login_manager.login_view = "auth.login"
     login_manager.login_message = "Please log in to see that page."
     login_manager.login_message_category = "info"
 
     from auth import bp as auth_bp
-    app.register_blueprint(auth_bp)
+    flask_app.register_blueprint(auth_bp)
 
-    @app.route("/")
+    @flask_app.route("/")
     def home():
         return render_template("home.html")
 
-    @app.route("/squad")
+    @flask_app.route("/squad")
     @login_required
     def squad():
-        return render_template("squad.html")  # placeholder until the squad picker is built
+        return render_template("squad.html")
 
-    with app.app_context():
+    with flask_app.app_context():
         db.create_all()
-    return app
+
+    return flask_app
 
 
 @login_manager.user_loader
@@ -47,5 +56,8 @@ def load_user(user_id):
     return db.session.get(User, int(user_id))
 
 
+app = create_app()
+
+
 if __name__ == "__main__":
-    create_app().run(debug=True)
+    app.run(debug=True)
